@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>TICTHS Attendance QR Scanner</title>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f4f6f8;
+text-align:center;
+margin:0;
+}
+
+header{
+background:#1565c0;
+color:white;
+padding:15px;
+font-size:24px;
+}
+
+button{
+padding:10px;
+margin:5px;
+cursor:pointer;
+}
+
+input,select{
+padding:8px;
+margin:5px;
+}
+
+#reader{
+width:320px;
+margin:auto;
+margin-top:20px;
+}
+
+table{
+margin:auto;
+margin-top:20px;
+border-collapse:collapse;
+width:95%;
+}
+
+th,td{
+border:1px solid #ccc;
+padding:8px;
+}
+
+th{
+background:#1565c0;
+color:white;
+}
+
+.section{
+display:none;
+}
+
+.active{
+display:block;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>TICTHS Attendance QR Scanner</header>
+
+<button onclick="showScanner()">Scanner</button>
+<button onclick="showDatabase()">Database</button>
+
+<select id="status">
+<option value="IN">IN</option>
+<option value="OUT">OUT</option>
+</select>
+
+<!-- ======================
+SCANNER SECTION
+====================== -->
+
+<div id="scannerSection" class="section active">
+
+<div id="reader"></div>
+
+<button onclick="downloadCSV()">Download Attendance</button>
+
+<table>
+
+<thead>
+<tr>
+<th>#</th>
+<th>Role</th>
+<th>ID</th>
+<th>Name</th>
+<th>Status</th>
+<th>Date</th>
+<th>Time</th>
+</tr>
+</thead>
+
+<tbody id="attendanceTable"></tbody>
+
+</table>
+
+</div>
+
+<!-- ======================
+DATABASE SECTION
+====================== -->
+
+<div id="databaseSection" class="section">
+
+<h3>Database</h3>
+
+<select id="role">
+<option value="Student">Student</option>
+<option value="Faculty">Faculty</option>
+</select>
+
+<input id="id" placeholder="ID">
+
+<input id="name" placeholder="Name">
+
+<br>
+
+<input type="file" id="picture">
+
+<br>
+
+<button onclick="addRecord()">Add Record</button>
+
+<table>
+
+<thead>
+<tr>
+<th>Role</th>
+<th>ID</th>
+<th>Name</th>
+<th>Picture</th>
+<th>QR</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody id="studentTable"></tbody>
+
+</table>
+
+</div>
+
+<script>
+
+let attendance=[]
+let scanned=new Set()
+
+function showScanner(){
+
+document.getElementById("scannerSection").classList.add("active")
+document.getElementById("databaseSection").classList.remove("active")
+
+}
+
+function showDatabase(){
+
+document.getElementById("databaseSection").classList.add("active")
+document.getElementById("scannerSection").classList.remove("active")
+
+loadDatabase()
+
+}
+
+/* ADD RECORD */
+
+function addRecord(){
+
+let role=document.getElementById("role").value
+let id=document.getElementById("id").value
+let name=document.getElementById("name").value
+let file=document.getElementById("picture").files[0]
+
+if(!id || !name){
+alert("Enter ID and Name")
+return
+}
+
+let reader=new FileReader()
+
+reader.onload=function(){
+
+let records=JSON.parse(localStorage.getItem("records"))||[]
+
+records.push({
+role:role,
+id:id,
+name:name,
+picture:reader.result
+})
+
+localStorage.setItem("records",JSON.stringify(records))
+
+loadDatabase()
+
+}
+
+if(file){
+reader.readAsDataURL(file)
+}else{
+
+let records=JSON.parse(localStorage.getItem("records"))||[]
+
+records.push({
+role:role,
+id:id,
+name:name,
+picture:""
+})
+
+localStorage.setItem("records",JSON.stringify(records))
+
+loadDatabase()
+
+}
+
+}
+
+/* LOAD DATABASE */
+
+function loadDatabase(){
+
+let table=document.getElementById("studentTable")
+
+let records=JSON.parse(localStorage.getItem("records"))||[]
+
+table.innerHTML=""
+
+records.forEach((r,index)=>{
+
+let row=table.insertRow()
+
+row.insertCell(0).innerHTML=r.role
+row.insertCell(1).innerHTML=r.id
+row.insertCell(2).innerHTML=r.name
+
+row.insertCell(3).innerHTML=
+r.picture?`<img src="${r.picture}" width="50">`:""
+
+let qrCell=row.insertCell(4)
+
+let qrDiv=document.createElement("div")
+
+qrCell.appendChild(qrDiv)
+
+new QRCode(qrDiv,{
+text:r.id,
+width:70,
+height:70
+})
+
+row.insertCell(5).innerHTML=
+`<button onclick="deleteRecord(${index})">Delete</button>`
+
+})
+
+}
+
+/* DELETE */
+
+function deleteRecord(index){
+
+let records=JSON.parse(localStorage.getItem("records"))||[]
+
+records.splice(index,1)
+
+localStorage.setItem("records",JSON.stringify(records))
+
+loadDatabase()
+
+}
+
+/* SCAN RESULT */
+
+function onScanSuccess(decodedText){
+
+if(scanned.has(decodedText)) return
+
+scanned.add(decodedText)
+
+setTimeout(()=>scanned.delete(decodedText),4000)
+
+let records=JSON.parse(localStorage.getItem("records"))||[]
+
+let person=records.find(r=>r.id===decodedText)
+
+if(!person){
+alert("ID not registered")
+return
+}
+
+let status=document.getElementById("status").value
+
+let now=new Date()
+
+let date=now.toLocaleDateString()
+let time=now.toLocaleTimeString()
+
+attendance.push({
+role:person.role,
+id:person.id,
+name:person.name,
+status:status,
+date:date,
+time:time
+})
+
+let table=document.getElementById("attendanceTable")
+
+let row=table.insertRow()
+
+row.insertCell(0).innerHTML=attendance.length
+row.insertCell(1).innerHTML=person.role
+row.insertCell(2).innerHTML=person.id
+row.insertCell(3).innerHTML=person.name
+row.insertCell(4).innerHTML=status
+row.insertCell(5).innerHTML=date
+row.insertCell(6).innerHTML=time
+
+}
+
+/* CSV */
+
+function downloadCSV(){
+
+let csv="Role,ID,Name,Status,Date,Time\n"
+
+attendance.forEach(a=>{
+csv+=`${a.role},${a.id},${a.name},${a.status},${a.date},${a.time}\n`
+})
+
+let blob=new Blob([csv])
+
+let link=document.createElement("a")
+
+link.href=URL.createObjectURL(blob)
+
+link.download="attendance.csv"
+
+link.click()
+
+}
+
+/* START SCANNER */
+
+const scanner=new Html5QrcodeScanner(
+"reader",
+{fps:10,qrbox:250},
+false
+)
+
+scanner.render(onScanSuccess)
+
+</script>
+
+</body>
+</html>

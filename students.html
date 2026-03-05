@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Student / Faculty Database</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f4f6f8;
+text-align:center;
+margin:0;
+}
+
+header{
+background:#1565c0;
+color:white;
+padding:15px;
+font-size:22px;
+}
+
+input,select{
+padding:8px;
+margin:5px;
+}
+
+button{
+padding:10px;
+margin:5px;
+cursor:pointer;
+}
+
+table{
+margin:auto;
+margin-top:20px;
+border-collapse:collapse;
+width:95%;
+}
+
+th,td{
+border:1px solid #ccc;
+padding:8px;
+}
+
+th{
+background:#1565c0;
+color:white;
+}
+
+img{
+border-radius:5px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+Student / Faculty Database
+</header>
+
+<br>
+
+<select id="role">
+<option value="Student">Student</option>
+<option value="Faculty">Faculty</option>
+</select>
+
+<input id="id" placeholder="ID Number">
+
+<input id="name" placeholder="Full Name">
+
+<br>
+
+<label>Upload Picture</label>
+<br>
+
+<input type="file" id="picture" accept="image/*">
+
+<br>
+
+<button onclick="addRecord()">Add Record</button>
+
+<button onclick="goScanner()">Back to Scanner</button>
+
+<table>
+
+<thead>
+<tr>
+<th>Role</th>
+<th>ID</th>
+<th>Name</th>
+<th>Picture</th>
+<th>QR Code</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody id="studentTable"></tbody>
+
+</table>
+
+
+<!-- QR generator library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<!-- main system script -->
+<script src="script.js"></script>
+
+</body>
+</html>
